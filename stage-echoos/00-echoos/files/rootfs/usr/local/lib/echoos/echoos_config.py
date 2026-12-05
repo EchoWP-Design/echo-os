@@ -104,6 +104,12 @@ def apply_wifi(country, ssid, psk):
     log(f"WLAN eingerichtet: {ssid}")
 
 
+def apply_bluetooth():
+    # Raspberry Pi OS sperrt Bluetooth per rfkill; Fernbedienungen (z. B. MagentaTV
+    # Remote 2) brauchen es. Gekoppelte Geräte verbinden sich dann selbst wieder.
+    sh("rfkill", "unblock", "bluetooth")
+
+
 def apply_password(password):
     if password:
         sh("chpasswd", input=f"{USER}:{password}\n")
@@ -243,6 +249,7 @@ def main():
     apply_wifi(wlan.get("country", "").strip(), wlan.get("ssid", "").strip(),
                wlan.get("password", "").strip())
     apply_ssh(ssh.get("public_key", ""))
+    apply_bluetooth()
     write_agent_conf(agent)
     enable_kodi_addons()
 

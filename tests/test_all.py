@@ -117,6 +117,29 @@ def main():
           and os.path.exists(os.path.join(FS, "etc/systemd/system/echoos-widevine.service")))
     check("Lizenzhinweise liegen im Image", os.path.exists(os.path.join(FS, "usr/share/doc/echoos/LIZENZEN.md")))
 
+    section("Fernbedienung MagentaTV Remote 2 (Bluetooth)")
+    check("bluez und rfkill sind in der Paketliste", "bluez" in pk and "rfkill" in pk)
+    check("bluetooth.service wird aktiviert, hwdb wird übernommen",
+          "bluetooth.service" in chroot and "systemd-hwdb update" in chroot)
+    hw = open(os.path.join(FS, "etc/udev/hwdb.d/70-echoos-magentatv-remote.hwdb")).read().splitlines()
+    match = [ln for ln in hw if ln.startswith("evdev:")]
+    keys = dict(ln.strip().split("=", 1) for ln in hw if ln.startswith(" KEYBOARD_KEY_"))
+    check("hwdb gilt nur für die Fernbedienung (Bluetooth 0217:0001)", match == ["evdev:input:b0005v0217p0001*"])
+    check("OK wird zu Enter, Zurück zu Backspace",
+          keys.get("KEYBOARD_KEY_c0041") == "enter" and keys.get("KEYBOARD_KEY_c0224") == "backspace")
+    check("hwdb-Zeilen sind korrekt eingerückt (genau ein Leerzeichen)",
+          all(ln.startswith(" KEYBOARD_KEY_") and not ln.startswith("  ")
+              for ln in hw if "KEYBOARD_KEY_" in ln))
+    try:
+        km = ET.parse(os.path.join(FS, "home/echoos/.kodi/userdata/keymaps/magentatv-remote.xml")).getroot()
+        fkeys = {el.tag for el in km.find("global/keyboard")}
+        mapped = {v for v in keys.values() if v.startswith("f") and v[1:].isdigit()}
+        check("Kodi-Tastenbelegung ist gültiges XML", km.tag == "keymap")
+        check("Home, Menü, Plus, TV, EPG und Stern sind in Kodi belegt",
+              {"f1", "f2", "f3", "f4", "f5", "f8"} <= fkeys <= mapped)
+    except (ET.ParseError, AttributeError) as exc:
+        check("Kodi-Tastenbelegung ist gültiges XML", False, exc)
+
     # ------------------------------------------------------------ Kodi-Addon
     section("Kodi-Addon 'Streaming'")
     addon_dir = os.path.join(FS, "home/echoos/.kodi/addons/plugin.program.echoos.streaming")
@@ -288,6 +311,8 @@ def main():
     after = open(boot).read()
     agent_conf = open(cfg.AGENT_CONF).read()
     check("WLAN wird über NetworkManager angelegt", "nmcli connection add type wifi" in open(syslog).read())
+    cfg.apply_bluetooth()
+    check("Bluetooth wird beim Start entsperrt", "rfkill unblock bluetooth" in open(syslog).read())
     check("API-Schlüssel landet geschützt in agent.conf", "sk-ant-test" in agent_conf
           and oct(os.stat(cfg.AGENT_CONF).st_mode)[-3:] == "600")
     token_line = [ln for ln in agent_conf.splitlines() if ln.startswith("token")]

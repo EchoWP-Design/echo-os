@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Telekom MagentaTV Remote 2: Sondertasten (per udev-hwdb auf F1–F8 gelegt) -->
+<keymap>
+  <global>
+    <keyboard>
+      <f1>ActivateWindow(Home)</f1>                 <!-- Home -->
+      <f2>ContextMenu</f2>                          <!-- Menü (drei Striche) -->
+      <f3>Queue</f3>                                <!-- Plus-Kreis -->
+      <f4>ActivateWindow(TVChannels)</f4>           <!-- TV -->
+      <f5>ActivateWindow(TVGuide)</f5>              <!-- EPG -->
+      <f8>ActivateWindow(Favourites)</f8>           <!-- Stern -->
+      <!-- f6 = Google-Taste, f7 = Mikrofon: bewusst frei -->
+    </keyboard>
+  </global>
+  <FullscreenVideo>
+    <keyboard>
+      <f2>OSD</f2>
+    </keyboard>
+  </FullscreenVideo>
+</keymap>

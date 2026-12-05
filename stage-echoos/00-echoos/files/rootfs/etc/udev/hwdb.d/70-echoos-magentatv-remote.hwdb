@@ -1,0 +1,22 @@
+# Echo-OS: Telekom MagentaTV Remote 2 (SRC-3512, Bluetooth LE, Vendor 0217 / Produkt 0001)
+# Legt die Tasten auf Codes, die Kodi versteht (OK sendet sonst KEY_SELECT,
+# den Kodi nicht kennt). Sondertasten -> F1–F8, Belegung in
+# ~/.kodi/userdata/keymaps/magentatv-remote.xml. Gilt nur für diese Fernbedienung.
+evdev:input:b0005v0217p0001*
+ KEYBOARD_KEY_c0041=enter
+ KEYBOARD_KEY_c0224=backspace
+ KEYBOARD_KEY_c0223=f1
+ KEYBOARD_KEY_7006c=f2
+ KEYBOARD_KEY_70071=f3
+ KEYBOARD_KEY_c0089=f4
+ KEYBOARD_KEY_c008d=f5
+ KEYBOARD_KEY_c0221=f6
+ KEYBOARD_KEY_7006e=f7
+ KEYBOARD_KEY_7006f=f8
+ KEYBOARD_KEY_70070=x
+ KEYBOARD_KEY_c01bd=i
+ KEYBOARD_KEY_c009c=pageup
+ KEYBOARD_KEY_c009d=pagedown
+ KEYBOARD_KEY_c00b4=r
+ KEYBOARD_KEY_c00b3=f
+ KEYBOARD_KEY_c00cd=space

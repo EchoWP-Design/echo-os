@@ -24,3 +24,5 @@ openssh-server
 plymouth
 initramfs-tools
 plymouth-label
+bluez
+rfkill

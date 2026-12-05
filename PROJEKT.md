@@ -42,6 +42,13 @@ Drei Schritte, nacheinander:
 
 **App-Symbol** (EchoWP-Corporate-Design, Variante B Fernbedienung, `app/branding/`, Kopie in Drive `app-symbole/echo-app`): Handy rund/adaptiv; Fernseher über `mipmap-television-*` ein quadratisches Symbol mit Banner-Motiv, weil Fire OS 7 adaptive Symbole zu stark vergrößert und bei Apps außerhalb des Amazon Appstore kein Banner zeigt. Fire TV speichert Symbole zwischen: nach Updates Stecker 30 s ziehen bzw. Kachel neu anlegen. Signatur: fester Schlüssel `echo-app.jks` (Alias `echo`) nur auf Jans PC, in GitHub als Secrets `ECHO_APP_KEYSTORE_B64`/`ECHO_APP_KEYSTORE_PASSWORD`. Installation am Fire TV: Downloader → `github.com/EchoWP-Design/echo-os/releases/latest/download/EchoApp.apk`.
 
+## Bluetooth-Fernbedienung (MagentaTV Remote 2)
+Die Telekom-Fernbedienung der MagentaTV One 2. Gen. (SRC-3512, „MagentaTV Remote 2“, BLE-HID, Vendor `0217`/Produkt `0001`) steuert Kodi direkt.
+- **Koppeln (einmalig, per SSH):** `sudo bluetoothctl` → `scan on` → an der Fernbedienung Home + Zurück > 5 s halten → während die Suche läuft `pair`, `trust`, `connect` mit der MAC. Danach verbindet sie sich beim ersten Tastendruck selbst. Sie steuert dann nicht mehr die MagentaTV-Box.
+- **Tastenbelegung:** `etc/udev/hwdb.d/70-echoos-magentatv-remote.hwdb` legt OK (`KEY_SELECT`, kennt Kodi nicht) auf Enter, Zurück auf Backspace, Info/Spulen/Play auf Kodi-Standardtasten und die Sondertasten auf F1–F8; `~/.kodi/userdata/keymaps/magentatv-remote.xml` belegt F1 Home, F2 Menü (im Video OSD), F3 Plus = Queue, F4 TV, F5 EPG, F8 Stern = Favoriten. ↺ = Stopp. Google (F6) und Mikrofon (F7) bleiben frei; Sprache läuft über Googles eigenen BLE-Dienst und wird nicht unterstützt (Entscheidung Jan, 06.12.2026).
+- Power, Stumm und Lautstärke kommen nicht per Bluetooth an.
+- Image: `bluez` + `rfkill` in der Paketliste, `bluetooth.service` aktiv, `systemd-hwdb update` im chroot, `echoos_config.py` entsperrt Bluetooth bei jedem Start (vorher fehlte `rfkill` ganz – auch das `rfkill unblock wifi` lief ins Leere).
+
 ## Beim ersten echten Start gelernt (alle behoben)
 1. **Einrichtung hing:** `systemctl enable --now ssh` aus einem Dienst mit `Before=ssh.service` wartete auf sich selbst → Kodi und Agent starteten nie. Jetzt `start --no-block` + `TimeoutStartSec=3min`.
 2. **WLAN nach Neustart weg:** Passwort wurde (gewollt) aus `echoos.conf` gelöscht, die Verbindung dann ohne Passwort neu angelegt. Jetzt bleibt eine bestehende Verbindung unangetastet.
@@ -54,7 +61,7 @@ Drei Schritte, nacheinander:
 ## Arbeitsabläufe
 - **Image bauen:** GitHub → Actions → Build Echo-OS → Run workflow (ca. 10 min). Lokal: `./build.sh` (Docker).
 - **Release:** Releases → Draft a new release → neues Tag (`v1.1` …) → Publish; der Build hängt Image, Prüfsumme, Paketliste und Lizenzen an.
-- **Tests:** `python3 tests/test_all.py` (63); `bash tests/addon_visual_test.sh` für das Addon in echtem Kodi (wartet per `Container.NumItems`, bis alle Kacheln geladen sind – feste Wartezeit war unter Software-Rendering zu kurz); auf GitHub automatisch bei jedem Push.
+- **Tests:** `python3 tests/test_all.py` (73); `bash tests/addon_visual_test.sh` für das Addon in echtem Kodi (wartet per `Container.NumItems`, bis alle Kacheln geladen sind – feste Wartezeit war unter Software-Rendering zu kurz); auf GitHub automatisch bei jedem Push.
 - **Wartung am Pi:** `ssh echoos@<IP>`; Protokolle mit `journalctl -u kodi`, `journalctl -u echoos-agent`, `journalctl -u echoos-config`.
 
 ## Ideen für später

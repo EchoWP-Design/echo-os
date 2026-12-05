@@ -35,6 +35,9 @@ plymouth-set-default-theme echo
 # Das initramfs (mit Bootscreen) erzeugt pi-gen im Export-Schritt neu
 # (export-image/05-finalise: update-initramfs -k all -c).
 
+# Bluetooth-Fernbedienungen (z. B. MagentaTV Remote 2): Tastenumbelegung übernehmen
+systemd-hwdb update
+
 # Systemname
 sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="Echo-OS (Raspberry Pi OS Basis)"/' /etc/os-release
 
@@ -48,7 +51,8 @@ systemctl enable \
     echoos-widevine.service \
     nftables.service \
     fail2ban.service \
-    unattended-upgrades.service
+    unattended-upgrades.service \
+    bluetooth.service
 
 # SSH erst aktivieren, wenn ein Schlüssel hinterlegt ist
 systemctl disable ssh.service 2>/dev/null || true
