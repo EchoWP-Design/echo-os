@@ -12,6 +12,7 @@ import 'package:echo_app/screens/intro_screen.dart';
 import 'package:echo_app/screens/settings_screen.dart';
 import 'package:echo_app/services.dart';
 import 'package:echo_app/settings.dart';
+import 'package:echo_app/updater.dart';
 import 'package:echo_app/widgets/neon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -477,6 +478,85 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('save')));
       await tester.pumpAndSettle();
       expect(settings.viewMode, 'phone');
+    });
+  });
+
+  group('Update', () {
+    http.Client github({List<Map<String, Object?>>? releases, int build = 57}) => MockClient((req) async {
+          if (req.url.path.endsWith('/releases')) {
+            return http.Response(
+                jsonEncode(releases ??
+                    [
+                      {'tag_name': 'v1.5-test', 'prerelease': true, 'assets': []},
+                      {
+                        'tag_name': 'v1.5',
+                        'html_url': 'https://github.com/EchoWP-Design/echo-os/releases/tag/v1.5',
+                        'assets': [
+                          {'name': 'EchoApp.apk', 'browser_download_url': 'https://example.org/EchoApp.apk'},
+                          {'name': 'EchoApp.json', 'browser_download_url': 'https://example.org/EchoApp.json'},
+                        ],
+                      },
+                      {
+                        'tag_name': 'v1.4',
+                        'assets': [
+                          {'name': 'EchoApp.apk', 'browser_download_url': 'https://example.org/alt.apk'},
+                        ],
+                      },
+                    ]),
+                200);
+          }
+          if (req.url.path.endsWith('/EchoApp.json')) {
+            return http.Response(jsonEncode({'version': '1.2.0', 'build': build}), 200);
+          }
+          return http.Response('', 404);
+        });
+
+    test('Liest die neueste App aus den Echo-OS-Releases', () async {
+      final r = await Updater(client: github()).latest();
+      expect(r!.version, '1.2.0');
+      expect(r.build, 57);
+      expect(r.apkUrl, 'https://example.org/EchoApp.apk');
+      expect(Updater.isNewer(r, build: 56), isTrue);
+      expect(Updater.isNewer(r, build: 57), isFalse);
+      expect(Updater.isNewer(r, build: 0), isFalse, reason: 'lokale Builds bekommen keinen Hinweis');
+    });
+
+    test('Releases ohne EchoApp.json zählen nicht', () async {
+      final r = await Updater(client: github(releases: [
+        {
+          'tag_name': 'v1.4',
+          'assets': [
+            {'name': 'EchoApp.apk', 'browser_download_url': 'https://example.org/alt.apk'},
+          ],
+        },
+      ])).latest();
+      expect(r, isNull);
+    });
+
+    test('GitHub-Sperre gibt eine verständliche Meldung', () async {
+      final u = Updater(client: MockClient((_) async => http.Response('', 403)));
+      expect(u.latest(), throwsA(isA<UpdateException>()));
+    });
+
+    testWidgets('Einstellungen: Nach Updates suchen und Herunterladen', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.6;
+      addTearDown(tester.view.reset);
+      final android = FakeAndroid(const {})..install(tester);
+      // Test-Builds haben Build 0: das Update ist für sie nie "neuer", deshalb hier nur
+      // Meldung und Knopf prüfen, nicht den Download über einen echten Build.
+      await tester.pumpWidget(MaterialApp(
+          home: SettingsScreen(
+              settings: EchoSettings(), onSave: (_) async {}, updater: Updater(client: github()))));
+      final page = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('update-check')), 200, scrollable: page);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('update-check')));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      expect(find.text('Du hast die neueste Version.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('update-load')), findsNothing);
+      expect(android.calls.where((c) => c.method == 'open'), isEmpty);
     });
   });
 }

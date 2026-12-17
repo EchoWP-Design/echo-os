@@ -3,7 +3,7 @@
 
 * Manifest: Internet, Heimnetz per HTTP (Pi), Fire-TV-/Android-TV-Start (Leanback),
   Banner, App-Name, Sichtbarkeit der installierten Apps
-* MainActivity: Apps auflisten, starten, App-Store öffnen, Fernseher erkennen
+* MainActivity: Apps auflisten, starten, App-Store öffnen, Fernseher erkennen, Adresse öffnen
 * Symbol und Banner aus tool/out (make_assets.py)
 * Signatur: android/key.properties + android/app/echo.jks (aus GitHub-Secrets)
 """
@@ -76,6 +76,7 @@ class MainActivity : FlutterActivity() {
                 "installed" -> result.success(installed())
                 "launch" -> result.success(launch(call.argument<String>("package") ?: ""))
                 "store" -> result.success(store(call.argument<String>("package") ?: ""))
+                "open" -> result.success(open(call.argument<String>("url") ?: ""))
                 "isTv" -> result.success(
                     packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
                         packageManager.hasSystemFeature("amazon.hardware.fire_tv")
@@ -104,6 +105,17 @@ class MainActivity : FlutterActivity() {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
             startActivity(intent)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    // Update: APK-Adresse im Browser öffnen (Fire TV hat oft keinen, dann false)
+    private fun open(url: String): Boolean {
+        if (!url.startsWith("https://")) return false
+        return try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true
         } catch (e: Exception) {
             false

@@ -2,15 +2,23 @@
 // Claude-API-Schlüssel. Beides bleibt verschlüsselt auf diesem Gerät.
 import 'package:flutter/material.dart';
 
+import '../apps.dart';
 import '../chat.dart';
 import '../settings.dart';
+import '../updater.dart';
 import '../version.dart';
 import '../widgets/neon.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.settings, this.onSave});
+  const SettingsScreen({super.key, required this.settings, this.onSave, this.apps = const AppsApi(), this.updater});
 
   final EchoSettings settings;
+
+  /// Android-Seite (Browser öffnen für den APK-Download).
+  final AppsApi apps;
+
+  /// Zum Testen austauschbar; Standard fragt GitHub.
+  final Updater? updater;
 
   /// Zum Testen austauschbar; Standard speichert dauerhaft.
   final Future<void> Function(EchoSettings settings)? onSave;
@@ -25,6 +33,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final _key = TextEditingController(text: widget.settings.claudeKey);
   String _status = '';
   late String _mode = widget.settings.viewMode;
+  String _updStatus = '';
+  AppRelease? _release;
 
   @override
   void dispose() {
@@ -66,6 +76,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
           : 'Pi nicht erreichbar oder Code falsch (${piBase(widget.settings.piHost)}).';
     }
     if (mounted) setState(() => _status = result);
+  }
+
+  Future<void> _checkUpdate() async {
+    setState(() {
+      _updStatus = 'Suche nach Updates …';
+      _release = null;
+    });
+    String result;
+    AppRelease? rel;
+    try {
+      final r = await (widget.updater ?? Updater()).latest();
+      if (r != null && Updater.isNewer(r)) {
+        rel = r;
+        result = 'Neue Version ${r.label} ist da. Deine Einstellungen bleiben beim Aktualisieren erhalten.';
+      } else {
+        result = 'Du hast die neueste Version.';
+      }
+    } on UpdateException catch (e) {
+      result = e.message;
+    }
+    if (mounted) {
+      setState(() {
+        _updStatus = result;
+        _release = rel;
+      });
+    }
+  }
+
+  Future<void> _download() async {
+    final r = _release;
+    if (r == null) return;
+    final ok = await widget.apps.openUrl(r.apkUrl);
+    if (!mounted) return;
+    setState(() => _updStatus = ok
+        ? 'Download gestartet. Öffne danach die geladene Datei und bestätige „Aktualisieren“.'
+        : 'Kein Browser gefunden. Auf dem Fire TV die App „Downloader“ öffnen und diese Adresse eingeben:\n${r.apkUrl}');
   }
 
   Widget _field(String label, TextEditingController c, {String? hint, bool secret = false, Key? key}) {
@@ -133,6 +179,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onSelected: (_) => setState(() => _mode = m.$1),
             ),
         ]),
+        const SizedBox(height: 24),
+        const Text('Update', style: TextStyle(color: neonCyan, fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        const Text('Die App prüft beim Start höchstens einmal am Tag, ob es eine neue Version gibt.',
+            style: TextStyle(color: neonDim)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 12, runSpacing: 12, children: [
+          OutlinedButton(
+              key: const ValueKey('update-check'), onPressed: _checkUpdate, child: const Text('Nach Updates suchen')),
+          if (_release != null)
+            FilledButton(key: const ValueKey('update-load'), onPressed: _download, child: const Text('Herunterladen')),
+        ]),
+        if (_updStatus.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(_updStatus, key: const ValueKey('update-status'), style: const TextStyle(color: neonText)),
+        ],
         const SizedBox(height: 28),
         Text('Echo-App $appVersion (Build $appBuild)',
             key: const ValueKey('version'), style: const TextStyle(color: neonDim, fontSize: 13)),
