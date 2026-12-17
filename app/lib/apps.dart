@@ -1,5 +1,5 @@
 // Verbindung zur Android-Seite (MainActivity.kt): installierte Apps lesen,
-// Apps starten, App-Store öffnen, Fernseher erkennen.
+// Apps starten, App-Store öffnen, Fernseher erkennen, Adressen im Browser öffnen.
 import 'package:flutter/services.dart';
 
 class AppsApi {
@@ -26,6 +26,9 @@ class AppsApi {
   Future<bool> openStore(String package) => _bool('store', {'package': package});
 
   Future<bool> isTv() => _bool('isTv');
+
+  /// Adresse im Browser öffnen (für den APK-Download beim Update).
+  Future<bool> openUrl(String url) => _bool('open', {'url': url});
 
   Future<bool> _bool(String method, [Map<String, Object?>? args]) async {
     try {

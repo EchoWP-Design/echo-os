@@ -68,14 +68,20 @@ jobs:
           mkdir -p ../dist
           if [ "$SIGNED" = 1 ]; then NAME=EchoApp.apk; else NAME=EchoApp-Test.apk; fi
           cp build/app/outputs/flutter-apk/app-release.apk "../dist/$NAME"
+          # Für den Update-Hinweis der App (lib/updater.dart): Version und Build dieser APK
+          printf '{"version": "%s", "build": %s}\n' "$VERSION" "${{ github.run_number }}" > ../dist/EchoApp.json
           ls -la ../dist
           rm -f android/app/echo.jks android/key.properties
       - uses: actions/upload-artifact@v5
         with:
           name: echo-app
-          path: dist/*.apk
+          path: |
+            dist/*.apk
+            dist/EchoApp.json
       - name: Am Release anhängen
         if: startsWith(github.ref, 'refs/tags/v') && env.SIGNED == '1'
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/EchoApp.apk
+          files: |
+            dist/EchoApp.apk
+            dist/EchoApp.json
